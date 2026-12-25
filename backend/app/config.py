@@ -1,10 +1,12 @@
 from functools import lru_cache
+import os
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BACKEND_DIR.parent
+_DEFAULT_SQLITE = "/tmp/twiggy_genie.db" if os.environ.get("VERCEL") else (REPO_ROOT / "twiggy_genie.db").as_posix()
 
 
 class Settings(BaseSettings):
@@ -19,7 +21,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 1440
 
-    database_url: str = f"sqlite:///{(REPO_ROOT / 'twiggy_genie.db').as_posix()}"
+    database_url: str = f"sqlite:///{_DEFAULT_SQLITE}"
 
     llm_provider: str = "nvidia"
     nvidia_api_key: str = ""
