@@ -41,7 +41,23 @@ Copy-Item backend\.env.example backend\.env
 uvicorn backend.app.main:app --reload --port 8000
 ```
 
-On startup, `backend/app/seed.py` ensures `data/twiggy_genie_v1` is extracted and seeds all 120 restaurants, 3,000 dishes, and 3 demo personas (`aarav@twiggy.ai`, `meera@twiggy.ai`, `rohan@twiggy.ai`, password `password123`).
+On startup, `backend/app/seed.py` ensures `data/twiggy_genie_v1` is extracted and seeds all 120 restaurants, 3,000 dishes, and 3 demo personas.
+
+### Test Logins
+
+| Name | Email | Password | City | Diet | Allergens | Budget |
+| --- | --- | --- | --- | --- | --- | --- |
+| Aarav Sharma | `aarav@twiggy.ai` | `password123` | Bengaluru | `veg` | `peanut` | ₹500 (has delivered usual order) |
+| Meera Patel | `meera@twiggy.ai` | `password123` | Mumbai | `jain` | `gluten` | ₹600 |
+| Rohan Iyer | `rohan@twiggy.ai` | `password123` | Chennai | `nonveg` | `shellfish` | ₹1,500 |
+
+### Environment Variables (`backend/.env.example`)
+Copy `backend/.env.example` to `backend/.env` and fill in your values (never commit `.env`):
+- `JWT_SECRET` — secret used to sign JWTs and encrypt per-user OAuth tokens
+- `DATABASE_URL` — SQLite path locally (`sqlite:///./twiggy_genie.db`) or Postgres/Neon URL in production
+- `LLM_PROVIDER` — `nvidia` (primary) or `groq`
+- `NVIDIA_API_KEY`, `NVIDIA_MODEL` (`thinkingmachines/inkling-2-mini`), `NVIDIA_REASONING_EFFORT` (`medium`)
+- `GROQ_API_KEY`, `GROQ_MODEL` (`llama-3.3-70b-versatile`, optional fallback)
 
 ### 2. Frontend (Plain JS + Vite)
 ```powershell
@@ -159,6 +175,33 @@ python evals\run_evals.py
 | Passed | **40 / 40** |
 | Task Success Rate | **100.0%** |
 | Constraint Violations | **0** |
-| Average Tool Calls / Intent | **5.2** |
-| Average Latency | **126.4 ms** |
+| Average Tool Calls / Intent | **4.6** |
+| Average Latency (Deterministic `/mcp` Mode) | **249.83 ms** |
 | Estimated LLM Cost (Fallback MCP Mode) | **$0.000000** |
+
+---
+
+## Feature Status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| **Auth & Profile Isolation (M1)** | Complete | Signup/login, profile edit, `POST /api/eval/token`, strict per-user ownership |
+| **Commerce API & Order Simulator (M2)** | Complete | 120 restaurants / 3,000 dishes, ETA formula, closed-restaurant blocking, time-driven status lifecycle, cancel in `PLACED`/`ACCEPTED` |
+| **Remote Streamable HTTP MCP Server (M3)** | Complete | Mounted at `/mcp`, Bearer auth (`401` without token), exact 8 typed tools |
+| **Genie AI Agent & SSE Streaming (M4)** | Complete | NVIDIA NIM (`thinkingmachines/inkling-2-mini`) + Groq fallback + deterministic `/mcp` planner, structured option cards, two-phase confirm |
+| **Hard-Coded Guardrails (M5)** | Complete | Diet (`veg`/`jain`/`eggetarian`/`nonveg`), allergens, closed restaurants, `> ₹2,000` confirmation gate, prompt-injection sanitization |
+| **Evaluation Harness (M6)** | Complete | `evals/run_evals.py` covering all 40 intents with `0` constraint violations |
+| **Memory / Reorder Usual (G2)** | Complete | Injects last 3 delivered orders into prompt + one-click `Reorder` button |
+| **Live Location Fetch** | Complete | Browser Geolocation + OpenStreetMap Nominatim inside profile edit/signup (`Use Live Location`) |
+| **Optional Zomato MCP Integration** | Local Only | Full 10-tool support, DB-bound OAuth state, QR payment card, and manifest metadata (`GET /api/zomato/manifest`). Public Vercel URLs are blocked by Zomato's redirect URI allowlist; use **Twiggy** on the deployed site. |
+| **Production Deployment** | Live | Deployed on Vercel: https://twiggy-genie-zeta-navy.vercel.app (ephemeral `/tmp` SQLite; set `DATABASE_URL` for persistent Postgres) |
+
+---
+
+## AI Usage Log
+
+| Phase | Tool / Model | How It Was Used |
+| --- | --- | --- |
+| **Architecture & Build** | Antigravity AI coding assistant | Scaffolded FastAPI commerce API, Streamable HTTP `/mcp` server, `guardrails.py`, plain-JS React + Vite frontend, `ARCHITECTURE.md`, and `evals/run_evals.py`. |
+| **In-App Agent Inference** | NVIDIA NIM (`thinkingmachines/inkling-2-mini`) | Powers multi-turn natural-language intent understanding and MCP tool calling inside `backend/app/agent.py` (with Groq fallback and deterministic `/mcp` planner for outage resilience). |
+| **Verification & Debugging** | Automated Python checks + browser verification | Audited all 40 dataset intents (`0` violations), verified `/api/eval/token` + `/mcp` auth gating, validated Zomato manifest/redirect URI allowlist behavior, and verified live Vercel routes. |

@@ -285,6 +285,9 @@ export default function ChatPane({
   const [connectedMap, setConnectedMap] = useState({ zomato: false });
   const [authUrlMap, setAuthUrlMap] = useState({ zomato: '' });
   const bottomRef = useRef(null);
+  const isDeployedHost =
+    typeof window !== 'undefined' &&
+    !['127.0.0.1', 'localhost'].includes(window.location.hostname);
 
   useEffect(() => {
     setOauthMsg('');
@@ -505,80 +508,113 @@ export default function ChatPane({
 
       {mcpProvider !== 'twiggy' && (
         <div className="px-4 py-2 border-b border-rose-100 bg-gradient-to-r from-rose-50/70 to-orange-50/50 space-y-1.5 text-[11px] shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-col">
-              <span className="font-medium text-[#0F172A]">
-                {PROVIDERS.find((p) => p.id === mcpProvider)?.note}
-              </span>
-              {oauthMsg && <span className="text-[10px] text-slate-600">{oauthMsg}</span>}
-            </div>
-            {connectedMap[mcpProvider] ? (
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold">
-                  Connected ✓
-                </span>
-                <button
-                  type="button"
-                  onClick={handleDisconnectProvider}
-                  className="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-medium transition"
-                >
-                  Disconnect
-                </button>
+          {isDeployedHost && !connectedMap[mcpProvider] ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5 max-w-[75%]">
+                <div className="font-semibold text-amber-800">
+                  Zomato OAuth is restricted to approved apps &amp; local development
+                </div>
+                <p className="text-[10.5px] text-slate-600">
+                  Zomato blocks public redirect URLs like <code className="px-1 rounded bg-white/80">{window.location.origin}/callback</code>. Run Twiggy Genie locally for live Zomato OAuth, or switch to <strong>Twiggy</strong> to test ordering live here.
+                </p>
               </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={handleConnectProvider}
-                  className="px-3 py-1 rounded-lg bg-gradient-to-r from-rose-500 to-red-500 hover:opacity-95 text-white text-[11px] font-semibold shadow-sm transition"
+                  onClick={() => onChangeProvider && onChangeProvider('twiggy')}
+                  className="px-3 py-1 rounded-lg bg-gradient-to-r from-[#F97316] to-[#EC4899] text-white text-[11px] font-semibold shadow-sm"
                 >
-                  {connecting
-                    ? `Waiting for ${PROVIDERS.find((p) => p.id === mcpProvider)?.label}...`
-                    : `Connect ${PROVIDERS.find((p) => p.id === mcpProvider)?.label}`}
+                  Use Twiggy
                 </button>
-                <button
-                  type="button"
-                  onClick={handleOpenExternalBrowser}
-                  title="Open sign-in in a new browser tab or Chrome/Edge"
-                  className="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[#0F172A] text-[11px] font-medium inline-flex items-center gap-1 transition"
+                <a
+                  href="https://github.com/Zomato/mcp-server-manifest"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[#0F172A] text-[11px] font-medium inline-flex items-center gap-1"
                 >
                   <ExternalLink className="w-3 h-3 text-rose-500" />
-                  <span>Open in External Browser</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyLoginUrl}
-                  title="Copy login URL to open in Chrome/Edge"
-                  className="px-2.5 py-1 rounded-lg border border-orange-200 bg-white hover:bg-orange-50 text-slate-700 text-[11px] font-medium inline-flex items-center gap-1 transition"
-                >
-                  {copiedLoginUrl ? (
-                    <Check className="w-3 h-3 text-emerald-600" />
-                  ) : (
-                    <Copy className="w-3 h-3 text-orange-500" />
-                  )}
-                  <span>{copiedLoginUrl ? 'Copied' : 'Copy Login URL'}</span>
-                </button>
-                {connecting && (
-                  <button
-                    type="button"
-                    onClick={() => setConnecting(false)}
-                    className="px-2 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[11px] font-medium transition"
-                  >
-                    Stop
-                  </button>
+                  <span>Docs</span>
+                </a>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-col">
+                  <span className="font-medium text-[#0F172A]">
+                    {PROVIDERS.find((p) => p.id === mcpProvider)?.note}
+                  </span>
+                  {oauthMsg && <span className="text-[10px] text-slate-600">{oauthMsg}</span>}
+                </div>
+                {connectedMap[mcpProvider] ? (
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold">
+                      Connected ✓
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleDisconnectProvider}
+                      className="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-medium transition"
+                    >
+                      Disconnect
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleConnectProvider}
+                      className="px-3 py-1 rounded-lg bg-gradient-to-r from-rose-500 to-red-500 hover:opacity-95 text-white text-[11px] font-semibold shadow-sm transition"
+                    >
+                      {connecting
+                        ? `Waiting for ${PROVIDERS.find((p) => p.id === mcpProvider)?.label}...`
+                        : `Connect ${PROVIDERS.find((p) => p.id === mcpProvider)?.label}`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOpenExternalBrowser}
+                      title="Open sign-in in a new browser tab or Chrome/Edge"
+                      className="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[#0F172A] text-[11px] font-medium inline-flex items-center gap-1 transition"
+                    >
+                      <ExternalLink className="w-3 h-3 text-rose-500" />
+                      <span>Open in External Browser</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyLoginUrl}
+                      title="Copy login URL to open in Chrome/Edge"
+                      className="px-2.5 py-1 rounded-lg border border-orange-200 bg-white hover:bg-orange-50 text-slate-700 text-[11px] font-medium inline-flex items-center gap-1 transition"
+                    >
+                      {copiedLoginUrl ? (
+                        <Check className="w-3 h-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3 h-3 text-orange-500" />
+                      )}
+                      <span>{copiedLoginUrl ? 'Copied' : 'Copy Login URL'}</span>
+                    </button>
+                    {connecting && (
+                      <button
+                        type="button"
+                        onClick={() => setConnecting(false)}
+                        className="px-2 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[11px] font-medium transition"
+                      >
+                        Stop
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
-          {!connectedMap[mcpProvider] ? (
-            <p className="text-[10px] text-slate-600">
-              Using an embedded IDE browser? Open sign-in in Chrome/Edge to complete the redirect
-              {connecting ? ' — checking connection every 2s…' : '.'}
-            </p>
-          ) : (
-            <p className="text-[10px] text-slate-500">
-              Zomato MCP is for testing purposes only — supports discovery, menus, cart, tracking &amp; QR code payment.
-            </p>
+              {!connectedMap[mcpProvider] ? (
+                <p className="text-[10px] text-slate-600">
+                  Using an embedded IDE browser? Open sign-in in Chrome/Edge to complete the redirect
+                  {connecting ? ' — checking connection every 2s…' : '.'}
+                </p>
+              ) : (
+                <p className="text-[10px] text-slate-500">
+                  Zomato MCP is for testing purposes only — supports discovery, menus, cart, tracking &amp; QR code payment.
+                </p>
+              )}
+            </>
           )}
         </div>
       )}
