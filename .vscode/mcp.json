@@ -5,8 +5,13 @@
       "type": "http"
     },
     "zomato-mcp-server": {
-      "url": "https://mcp-server.zomato.com/mcp",
-      "type": "http"
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp-server.zomato.com/mcp"
+      ]
     }
   }
 }
